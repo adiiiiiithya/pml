@@ -1,0 +1,92 @@
+---
+title: "Practical Machine Learning Project"
+author: "Adithya"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+## Background
+
+Using wearable devices such as accelerometers, it is possible to collect detailed data about human movement.
+In this project, the goal is to predict how well an exercise was performed based on accelerometer data collected from multiple body locations.
+
+The outcome variable is `classe`, which has five possible values (A–E).
+
+---
+
+## Data Loading
+
+```{r, message=FALSE, warning=FALSE}
+library(caret)
+library(randomForest)
+
+training_url <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-training.csv"
+testing_url  <- "https://d396qusza40orc.cloudfront.net/predmachlearn/pml-testing.csv"
+
+train_raw <- read.csv(training_url, na.strings = c("NA", "", "#DIV/0!"))
+test_raw  <- read.csv(testing_url,  na.strings = c("NA", "", "#DIV/0!"))
+```
+
+---
+
+## Data Cleaning
+
+```{r}
+na_fraction <- colMeans(is.na(train_raw))
+
+train_clean <- train_raw[, na_fraction < 0.95]
+test_clean  <- test_raw[,  na_fraction < 0.95]
+
+train_clean <- train_clean[, -(1:7)]
+test_clean  <- test_clean[,  -(1:7)]
+```
+
+---
+
+## Model Training and Cross-Validation
+
+```{r}
+set.seed(123)
+
+inTrain <- createDataPartition(train_clean$classe, p = 0.7, list = FALSE)
+training <- train_clean[inTrain, ]
+validation <- train_clean[-inTrain, ]
+
+control <- trainControl(method = "cv", number = 5)
+
+rf_model <- train(
+  classe ~ .,
+  data = training,
+  method = "rf",
+  trControl = control
+)
+```
+
+---
+
+## Model Evaluation
+
+```{r}
+pred_val <- predict(rf_model, validation)
+
+accuracy <- mean(pred_val == validation$classe)
+accuracy
+
+
+```
+
+---
+
+## Prediction on Test Data
+
+```{r}
+final_predictions <- predict(rf_model, test_clean)
+final_predictions
+```
+
+---
+
+## Conclusion
+
+A Random Forest model with cross-validation was used to predict the manner in which exercises were performed.
+The model achieved high accuracy on the validation dataset, indicating a low expected out-of-sample error.
